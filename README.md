@@ -109,8 +109,7 @@ Automatiser les étapes principales avec GitHub Actions.
 Les trois étapes Build, Test et Deploy ont été exécutées avec succès.
 10. Informations sur le projet
 
-Dépôt GitHub :  
-https://github.com/Nezha-mld/mini-projet-devops.
+Dépôt GitHub : [mini-projet-devops.](https://github.com/Nezha-mld/mini-projet-devops.)
 
 Image Docker : 
 ghcr.io/nezha-mld/mini-projet-devops:latest
