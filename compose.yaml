@@ -1,0 +1,16 @@
+﻿services:
+  web:
+    build: .
+    image: mini-projet-devops:latest
+    container_name: contacts-app
+    ports:
+      - "5000:5000"
+    environment:
+      CONTACTS_CSV: /app/data/contacts.csv
+    volumes:
+      - contacts_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  contacts_data:
+    external: true

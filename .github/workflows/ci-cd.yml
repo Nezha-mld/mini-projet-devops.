@@ -1,0 +1,127 @@
+name: CI-CD Annuaire Contacts
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_NAME: ghcr.io/nezha-mld/mini-projet-devops
+
+jobs:
+  build:
+    name: Build - Construction et publication
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Configurer Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Connexion à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construire et publier l'image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/nezha-mld/mini-projet-devops:latest
+            ghcr.io/nezha-mld/mini-projet-devops:${{ github.sha }}
+
+  test:
+    name: Test - Tests Pytest
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Exécuter les tests
+        run: pytest -v
+
+  deploy:
+    name: Deploy - Déploiement et vérification
+    runs-on: ubuntu-latest
+    needs: test
+
+    steps:
+      - name: Connexion à GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Télécharger l'image
+        run: docker pull "$IMAGE_NAME:latest"
+
+      - name: Créer et initialiser le volume
+        run: |
+          docker volume create contacts_data
+          docker run --rm -v contacts_data:/data alpine:3.20 \
+            sh -c 'printf "id,nom,prenom,telephone,email\n" > /data/contacts.csv'
+
+      - name: Démarrer le conteneur
+        run: |
+          docker run -d \
+            --name contacts-app \
+            -p 5000:5000 \
+            -e CONTACTS_CSV=/app/data/contacts.csv \
+            -v contacts_data:/app/data \
+            "$IMAGE_NAME:latest"
+
+      - name: Vérifier le démarrage
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://localhost:5000/ > /dev/null; then
+              echo "Application démarrée avec succès"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs contacts-app
+          exit 1
+
+      - name: Vérifier la persistance des données
+        run: |
+          curl -sS -o /dev/null -X POST \
+            -d "nom=Pipeline" \
+            -d "prenom=Test" \
+            -d "telephone=0600000000" \
+            -d "email=pipeline@example.com" \
+            http://localhost:5000/ajouter
+
+          docker restart contacts-app
+
+          for i in {1..15}; do
+            if curl -fsS http://localhost:5000/ | grep -q "Pipeline"; then
+              echo "Données conservées après redémarrage"
+              docker exec contacts-app cat /app/data/contacts.csv
+              exit 0
+            fi
+            sleep 2
+          done
+
+          docker logs contacts-app
+          exit 1
