@@ -114,6 +114,26 @@ Dépôt GitHub : [mini-projet-devops.](https://github.com/Nezha-mld/mini-projet-
 Image Docker : 
 ghcr.io/nezha-mld/mini-projet-devops:latest
 
+## 11. Captures d'écran du projet
+
+### 1. Application Flask
+![Application](captures/01-application.png)
+
+### 2. Conteneur Docker
+![Docker](captures/02-docker.png)
+
+### 3. Tests Pytest
+![Tests Pytest](captures/03-pytest.png)
+
+### 4. Pipeline GitHub Actions
+![Pipeline CI/CD](captures/04-pipeline.png)
+
+### 5. Publication de l'image sur GHCR
+![Image GHCR](captures/05-ghcr.png)
+
+### 6. Persistance des données
+![Persistance](captures/06-persistance.png)
+
 Membres du groupe :
 - Miloudi Nezha
 - Dalla Nour EL houda Hadjer
